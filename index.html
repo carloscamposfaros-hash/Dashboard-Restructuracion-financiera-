@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Financiero Ejecutivo 2026–2030</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f9fafb;
+    --border: #e5e7eb;
+    --text-primary: #111827;
+    --text-secondary: #6b7280;
+    --text-muted: #9ca3af;
+    --accent: #1e3a5f;
+    --accent-light: #e8edf4;
+    --green: #059669;
+    --green-bg: #d1fae5;
+    --yellow: #d97706;
+    --yellow-bg: #fef3c7;
+    --red: #dc2626;
+    --red-bg: #fee2e2;
+    --codelco: #1e3a5f;
+    --codelco-light: #3b82f6;
+    --nocodelco: #dc2626;
+    --better: #059669;
+    --worse: #d97706;
+    --nav-w: 220px;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text-primary);
+    display: flex;
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: var(--nav-w);
+    background: var(--accent);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    padding: 0;
+  }
+  .sidebar-header {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .sidebar-logo {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 6px;
+  }
+  .sidebar-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.3;
+  }
+  .sidebar-nav { flex: 1; padding: 16px 0; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 20px;
+    cursor: pointer;
+    color: rgba(255,255,255,0.6);
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.15s;
+    border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.9); }
+  .nav-item.active {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border-left-color: #60a5fa;
+  }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    font-size: 11px;
+    color: rgba(255,255,255,0.3);
+  }
+
+  /* MAIN */
+  .main {
+    margin-left: var(--nav-w);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .topbar-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+  .topbar-subtitle { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+  .topbar-controls { display: flex; gap: 10px; align-items: center; }
+  .ctrl-select {
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-family: var(--font);
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text-primary);
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .ctrl-select:focus { border-color: var(--codelco-light); }
+  .ctrl-label { font-size: 11px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-right: 2px; }
+
+  /* CONTENT */
+  .content { padding: 24px 28px; flex: 1; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* SECTION HEADER */
+  .section-header { margin-bottom: 20px; }
+  .section-title { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+  .section-subtitle { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
+
+  /* KPI CARDS */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 18px 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--card-accent, var(--accent));
+  }
+  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); margin-bottom: 8px; }
+  .kpi-value { font-size: 22px; font-weight: 700; font-family: var(--mono); color: var(--text-primary); line-height: 1; }
+  .kpi-value.negative { color: var(--red); }
+  .kpi-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+    margin-top: 8px;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-yellow { background: var(--yellow-bg); color: var(--yellow); }
+  .badge-red { background: var(--red-bg); color: var(--red); }
+
+  /* SCENARIO BADGES */
+  .scenario-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .tag-nc { background: #fee2e2; color: var(--red); }
+  .tag-me { background: #d1fae5; color: var(--green); }
+  .tag-pe { background: #fef3c7; color: var(--yellow); }
+
+  /* CHART CARDS */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+  }
+  .chart-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+  .chart-title { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+  .chart-subtitle { font-size: 11px; color: var(--text-secondary); }
+  .chart-container { position: relative; }
+  canvas { max-height: 280px; }
+
+  /* GRID 2 COLS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  @media (max-width: 1200px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* EXEC SUMMARY CARDS */
+  .exec-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .exec-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* TABLE */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .data-table th {
+    padding: 9px 14px;
+    text-align: right;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table th:first-child { text-align: left; }
+  .data-table td {
+    padding: 9px 14px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .data-table td:first-child { text-align: left; font-family: var(--font); font-size: 12.5px; color: var(--text-primary); font-weight: 500; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table .row-total td { font-weight: 700; color: var(--text-primary); background: var(--surface-2); }
+  .data-table .row-margin td { color: var(--text-secondary); font-style: italic; }
+  .data-table .negative { color: var(--red) !important; }
+  .data-table .positive { color: var(--green) !important; }
+
+  /* INSIGHTS BOX */
+  .insights-box {
+    background: linear-gradient(135deg, #f0f4ff 0%, #fff 100%);
+    border: 1px solid #c7d8f0;
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 22px;
+  }
+  .insights-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .insights-icon { font-size: 18px; }
+  .insights-title { font-size: 13px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+  .insights-year { font-size: 11px; color: var(--text-secondary); margin-left: auto; }
+  .insight-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .insight-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .insight-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+  .dot-red { background: var(--red); }
+  .dot-green { background: var(--green); }
+  .dot-yellow { background: var(--yellow); }
+  .dot-blue { background: var(--codelco-light); }
+
+  /* WATERFALL */
+  .waterfall-container { overflow-x: auto; }
+  .waterfall-bar { transition: all 0.3s; }
+
+  /* DETAIL FILTERS */
+  .filter-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .filter-group label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+
+  /* VARIATION TABLE */
+  .var-positive { color: var(--green); font-weight: 600; }
+  .var-negative { color: var(--red); font-weight: 600; }
+
+  /* SCROLLABLE TABLE */
+  .table-scroll { overflow-x: auto; }
+
+  /* TOGGLE BUTTONS */
+  .toggle-group { display: flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+  .toggle-btn {
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-family: var(--font);
+    transition: all 0.15s;
+  }
+  .toggle-btn.active { background: var(--accent); color: #fff; }
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">Dashboard Financiero</div>
+    <div class="sidebar-title">Proyección<br>2026 – 2030</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active" onclick="switchView('resumen')">
+      <span class="nav-icon">◎</span> Resumen Ejecutivo
+    </div>
+    <div class="nav-item" onclick="switchView('nocodelco')">
+      <span class="nav-icon">⚠</span> No Codelco
+    </div>
+    <div class="nav-item" onclick="switchView('codelco')">
+      <span class="nav-icon">◈</span> Codelco Escenarios
+    </div>
+    <div class="nav-item" onclick="switchView('total5')">
+      <span class="nav-icon">⬛</span> Total 5 Años
+    </div>
+    <div class="nav-item" onclick="switchView('detalle')">
+      <span class="nav-icon">≡</span> Detalle EERR
+    </div>
+  </div>
+  <div class="sidebar-footer">Fuente: Modelo Financiero Excel<br>EERR Forecast 2026–2030</div>
+</nav>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">Resumen Ejecutivo</div>
+      <div class="topbar-subtitle">Análisis comparativo por bloque estratégico</div>
+    </div>
+    <div class="topbar-controls">
+      <span class="ctrl-label">Año</span>
+      <select class="ctrl-select" id="global-year" onchange="updateAll()">
+        <option value="2026">2026</option>
+        <option value="2027">2027</option>
+        <option value="2028">2028</option>
+        <option value="2029">2029</option>
+        <option value="2030">2030</option>
+        <option value="ALL">2026–2030 Total</option>
+      </select>
+      <span class="ctrl-label">Vista</span>
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="btn-total" onclick="setView('Total')">Anual</button>
+        <button class="toggle-btn" id="btn-monthly" onclick="setView('monthly')">Mensual</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ============================== RESUMEN EJECUTIVO ============================== -->
+    <div class="view active" id="view-resumen">
+      <div id="insights-resumen" class="insights-box"></div>
+
+      <div class="grid-3" id="kpi-blocks-resumen"></div>
+
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Ingresos por Bloque</div>
+              <div class="chart-subtitle">Comparativa CLP</div>
+            </div>
+          </div>
+          <canvas id="chart-ing-resumen"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Resultado Operacional por Bloque</div>
+              <div class="chart-subtitle">Comparativa CLP</div>
+            </div>
+          </div>
+          <canvas id="chart-ro-resumen"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Margen Operacional % — Evolución Anual</div>
+        </div>
+        <canvas id="chart-margen-evolcion" style="max-height:200px;"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">EERR Comparativo — Totales Anuales</div></div>
+        <div class="table-scroll"><table class="data-table" id="table-resumen"></table></div>
+      </div>
+    </div>
+
+    <!-- ============================== NO CODELCO ============================== -->
+    <div class="view" id="view-nocodelco">
+      <div id="insights-nc" class="insights-box"></div>
+
+      <div class="kpi-grid" id="kpi-nc"></div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Ingresos vs. Resultado Operacional</div>
+          <div class="chart-subtitle">No Codelco — Subgerencia Tecnología</div>
+        </div>
+        <canvas id="chart-nc-ing-ro"></canvas>
+      </div>
+
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Puente de Resultado Operacional</div><div class="chart-subtitle">Waterfall</div></div>
+          <canvas id="chart-nc-waterfall"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Margen Operacional %</div></div>
+          <canvas id="chart-nc-margen"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">EERR Detallado — No Codelco</div></div>
+        <div class="table-scroll"><table class="data-table" id="table-nc"></table></div>
+      </div>
+    </div>
+
+    <!-- ============================== CODELCO ESCENARIOS ============================== -->
+    <div class="view" id="view-codelco">
+      <div id="insights-cod" class="insights-box"></div>
+
+      <div class="kpi-grid" id="kpi-cod"></div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <div class="chart-title">Ingresos — Mejor vs. Peor Escenario</div>
+        </div>
+        <canvas id="chart-cod-ing"></canvas>
+      </div>
+
+      <div class="grid-2">
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Resultado Operacional</div><div class="chart-subtitle">Mejor vs. Peor Escenario</div></div>
+          <canvas id="chart-cod-ro"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Margen Operacional %</div><div class="chart-subtitle">Comparativa escenarios</div></div>
+          <canvas id="chart-cod-margen"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">Tabla de Variación — Mejor vs. Peor Escenario</div></div>
+        <div class="table-scroll"><table class="data-table" id="table-cod-var"></table></div>
+      </div>
+    </div>
+
+    <!-- ============================== TOTAL 5 AÑOS ============================== -->
+    <div class="view" id="view-total5">
+      <div id="insights-total5" class="insights-box"></div>
+      <div class="kpi-grid" id="kpi-total5"></div>
+      <div class="chart-card" style="margin-top:18px;">
+        <div class="chart-header"><div class="chart-title">Resultado Operacional Acumulado 2026–2030</div><div class="chart-subtitle">Por escenario</div></div>
+        <canvas id="chart-total5-ro"></canvas>
+      </div>
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Ingresos Totales por Año</div></div>
+          <canvas id="chart-total5-ing"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><div class="chart-title">Margen Operacional % por Año</div></div>
+          <canvas id="chart-total5-mg"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><div class="chart-title">EERR Totalizado 2026–2030 — Los Tres Escenarios</div></div>
+        <div class="table-scroll"><table class="data-table" id="table-total5"></table></div>
+      </div>
+    </div>
+
+    <!-- ============================== DETALLE EERR ============================== -->
+    <div class="view" id="view-detalle">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label>Escenario</label>
+          <select class="ctrl-select" id="det-scenario" onchange="renderDetalle()">
+            <option value="no_codelco">No Codelco</option>
+            <option value="mejor_escenario">Codelco — Mejor Escenario</option>
+            <option value="peor_escenario">Codelco — Peor Escenario</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Año</label>
+          <select class="ctrl-select" id="det-year" onchange="renderDetalle()">
+            <option value="2026">2026</option><option value="2027">2027</option>
+            <option value="2028">2028</option><option value="2029">2029</option>
+            <option value="2030">2030</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Vista</label>
+          <select class="ctrl-select" id="det-view" onchange="renderDetalle()">
+            <option value="monthly">Mensual</option>
+            <option value="Total">Total Anual</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="table-scroll"><table class="data-table" id="table-detalle"></table></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ===================== DATA =====================
+const DATA = {"no_codelco":{"ingresos":{"2026":{"enero":9245271.126,"febrero":9245271.126,"marzo":9245271.126,"abril":20779847.4832,"mayo":9245271.126,"junio":1892481.7,"julio":1892481.7,"agosto":1892481.7,"septiembre":1892481.7,"octubre":1892481.7,"noviembre":1892481.7,"diciembre":1892481.7,"Total":71008303.8872},"2027":{"enero":1892481.7,"febrero":1892481.7,"marzo":1892481.7,"abril":1892481.7,"mayo":1892481.7,"junio":1892481.7,"julio":1892481.7,"agosto":1892481.7,"septiembre":1892481.7,"octubre":1892481.7,"noviembre":1892481.7,"diciembre":1892481.7,"Total":22709780.4},"2028":{"enero":1892481.7,"febrero":1892481.7,"marzo":1892481.7,"abril":1892481.7,"mayo":1892481.7,"junio":1892481.7,"julio":1892481.7,"agosto":1892481.7,"septiembre":1892481.7,"octubre":1892481.7,"noviembre":1892481.7,"diciembre":1892481.7,"Total":22709780.4},"2029":{"enero":1892481.7,"febrero":1892481.7,"marzo":1892481.7,"abril":1892481.7,"mayo":1892481.7,"junio":1892481.7,"julio":1892481.7,"agosto":1892481.7,"septiembre":1892481.7,"octubre":1892481.7,"noviembre":1892481.7,"diciembre":1892481.7,"Total":22709780.4},"2030":{"enero":1892481.7,"febrero":1892481.7,"marzo":1892481.7,"abril":1892481.7,"mayo":1892481.7,"junio":1892481.7,"julio":1892481.7,"agosto":1892481.7,"septiembre":1892481.7,"octubre":1892481.7,"noviembre":1892481.7,"diciembre":1892481.7,"Total":22709780.4}},"costo_ventas":{"2026":{"enero":11642560.0,"febrero":11642560.0,"marzo":11642560.0,"abril":11642560.0,"mayo":11642560.0,"junio":11642560.0,"julio":11642560.0,"agosto":11642560.0,"septiembre":11642560.0,"octubre":11642560.0,"noviembre":11642560.0,"diciembre":11642560.0,"Total":139710720.0},"2027":{"enero":11642560.0,"febrero":11642560.0,"marzo":11642560.0,"abril":11642560.0,"mayo":11642560.0,"junio":11642560.0,"julio":11642560.0,"agosto":11642560.0,"septiembre":11642560.0,"octubre":11642560.0,"noviembre":11642560.0,"diciembre":11642560.0,"Total":139710720.0},"2028":{"enero":11642560.0,"febrero":11642560.0,"marzo":11642560.0,"abril":11642560.0,"mayo":11642560.0,"junio":11642560.0,"julio":11642560.0,"agosto":11642560.0,"septiembre":11642560.0,"octubre":11642560.0,"noviembre":11642560.0,"diciembre":11642560.0,"Total":139710720.0},"2029":{"enero":11642560.0,"febrero":11642560.0,"marzo":11642560.0,"abril":11642560.0,"mayo":11642560.0,"junio":11642560.0,"julio":11642560.0,"agosto":11642560.0,"septiembre":11642560.0,"octubre":11642560.0,"noviembre":11642560.0,"diciembre":11642560.0,"Total":139710720.0},"2030":{"enero":11642560.0,"febrero":11642560.0,"marzo":11642560.0,"abril":11642560.0,"mayo":11642560.0,"junio":11642560.0,"julio":11642560.0,"agosto":11642560.0,"septiembre":11642560.0,"octubre":11642560.0,"noviembre":11642560.0,"diciembre":11642560.0,"Total":139710720.0}},"gastos_admin":{"2026":{"enero":10278470.7,"febrero":10278470.7,"marzo":10278470.7,"abril":10278470.7,"mayo":10278470.7,"junio":38506616.7,"julio":10278470.7,"agosto":10278470.7,"septiembre":10278470.7,"octubre":10278470.7,"noviembre":10278470.7,"diciembre":10278470.7,"Total":151569794.4},"2027":{"enero":10278470.7,"febrero":10278470.7,"marzo":10278470.7,"abril":10278470.7,"mayo":10278470.7,"junio":10278470.7,"julio":10278470.7,"agosto":10278470.7,"septiembre":10278470.7,"octubre":10278470.7,"noviembre":10278470.7,"diciembre":10278470.7,"Total":123341648.4},"2028":{"enero":10278470.7,"febrero":10278470.7,"marzo":10278470.7,"abril":10278470.7,"mayo":10278470.7,"junio":10278470.7,"julio":10278470.7,"agosto":10278470.7,"septiembre":10278470.7,"octubre":10278470.7,"noviembre":10278470.7,"diciembre":10278470.7,"Total":123341648.4},"2029":{"enero":10278470.7,"febrero":10278470.7,"marzo":10278470.7,"abril":10278470.7,"mayo":10278470.7,"junio":10278470.7,"julio":10278470.7,"agosto":10278470.7,"septiembre":10278470.7,"octubre":10278470.7,"noviembre":10278470.7,"diciembre":10278470.7,"Total":123341648.4},"2030":{"enero":10278470.7,"febrero":10278470.7,"marzo":10278470.7,"abril":10278470.7,"mayo":10278470.7,"junio":10278470.7,"julio":10278470.7,"agosto":10278470.7,"septiembre":10278470.7,"octubre":10278470.7,"noviembre":10278470.7,"diciembre":10278470.7,"Total":123341648.4}},"gastos_ventas":{"2026":{"enero":9553132.3376,"febrero":9780382.3376,"marzo":9553132.3376,"abril":9553132.3376,"mayo":9553132.3376,"junio":9553132.3376,"julio":9553132.3376,"agosto":9553132.3376,"septiembre":9553132.3376,"octubre":9553132.3376,"noviembre":9553132.3376,"diciembre":9553132.3376,"Total":114864838.0516},"2027":{"enero":9780382.3376,"febrero":9553132.3376,"marzo":9553132.3376,"abril":9553132.3376,"mayo":9553132.3376,"junio":9553132.3376,"julio":9553132.3376,"agosto":9553132.3376,"septiembre":9553132.3376,"octubre":9553132.3376,"noviembre":9553132.3376,"diciembre":9553132.3376,"Total":114864838.0516},"2028":{"enero":9780382.3376,"febrero":9553132.3376,"marzo":9553132.3376,"abril":9553132.3376,"mayo":9553132.3376,"junio":9553132.3376,"julio":9553132.3376,"agosto":9553132.3376,"septiembre":9553132.3376,"octubre":9553132.3376,"noviembre":9553132.3376,"diciembre":9553132.3376,"Total":114864838.0516},"2029":{"enero":9780382.3376,"febrero":9553132.3376,"marzo":9553132.3376,"abril":9553132.3376,"mayo":9553132.3376,"junio":9553132.3376,"julio":9553132.3376,"agosto":9553132.3376,"septiembre":9553132.3376,"octubre":9553132.3376,"noviembre":9553132.3376,"diciembre":9553132.3376,"Total":114864838.0516},"2030":{"enero":9780382.3376,"febrero":9553132.3376,"marzo":9553132.3376,"abril":9553132.3376,"mayo":9553132.3376,"junio":9553132.3376,"julio":9553132.3376,"agosto":9553132.3376,"septiembre":9553132.3376,"octubre":9553132.3376,"noviembre":9553132.3376,"diciembre":9553132.3376,"Total":114864838.0516}},"resultado_op":{"2026":{"enero":-22228891.9116,"febrero":-22456141.9116,"marzo":-22228891.9116,"abril":-10694315.5544,"mayo":-22228891.9116,"junio":-57809827.3376,"julio":-29581681.3376,"agosto":-29581681.3376,"septiembre":-29581681.3376,"octubre":-29581681.3376,"noviembre":-29581681.3376,"diciembre":-29581681.3376,"Total":-335137048.5644},"2027":{"enero":-29808931.3376,"febrero":-29581681.3376,"marzo":-29581681.3376,"abril":-29581681.3376,"mayo":-29581681.3376,"junio":-29581681.3376,"julio":-29581681.3376,"agosto":-29581681.3376,"septiembre":-29581681.3376,"octubre":-29581681.3376,"noviembre":-29581681.3376,"diciembre":-29581681.3376,"Total":-355207426.0516},"2028":{"enero":-29808931.3376,"febrero":-29581681.3376,"marzo":-29581681.3376,"abril":-29581681.3376,"mayo":-29581681.3376,"junio":-29581681.3376,"julio":-29581681.3376,"agosto":-29581681.3376,"septiembre":-29581681.3376,"octubre":-29581681.3376,"noviembre":-29581681.3376,"diciembre":-29581681.3376,"Total":-355207426.0516},"2029":{"enero":-29808931.3376,"febrero":-29581681.3376,"marzo":-29581681.3376,"abril":-29581681.3376,"mayo":-29581681.3376,"junio":-29581681.3376,"julio":-29581681.3376,"agosto":-29581681.3376,"septiembre":-29581681.3376,"octubre":-29581681.3376,"noviembre":-29581681.3376,"diciembre":-29581681.3376,"Total":-355207426.0516},"2030":{"enero":-29808931.3376,"febrero":-29581681.3376,"marzo":-29581681.3376,"abril":-29581681.3376,"mayo":-29581681.3376,"junio":-29581681.3376,"julio":-29581681.3376,"agosto":-29581681.3376,"septiembre":-29581681.3376,"octubre":-29581681.3376,"noviembre":-29581681.3376,"diciembre":-29581681.3376,"Total":-355207426.0516}},"margen":{"2026":{"enero":-2.4044,"febrero":-2.4289,"marzo":-2.4044,"abril":-0.5146,"mayo":-2.4044,"junio":-30.5471,"julio":-15.6312,"agosto":-15.6312,"septiembre":-15.6312,"octubre":-15.6312,"noviembre":-15.6312,"diciembre":-15.6312,"Total":-4.7197},"2027":{"enero":-15.7512,"febrero":-15.6312,"marzo":-15.6312,"abril":-15.6312,"mayo":-15.6312,"junio":-15.6312,"julio":-15.6312,"agosto":-15.6312,"septiembre":-15.6312,"octubre":-15.6312,"noviembre":-15.6312,"diciembre":-15.6312,"Total":-15.6412},"2028":{"enero":-15.7512,"febrero":-15.6312,"marzo":-15.6312,"abril":-15.6312,"mayo":-15.6312,"junio":-15.6312,"julio":-15.6312,"agosto":-15.6312,"septiembre":-15.6312,"octubre":-15.6312,"noviembre":-15.6312,"diciembre":-15.6312,"Total":-15.6412},"2029":{"enero":-15.7512,"febrero":-15.6312,"marzo":-15.6312,"abril":-15.6312,"mayo":-15.6312,"junio":-15.6312,"julio":-15.6312,"agosto":-15.6312,"septiembre":-15.6312,"octubre":-15.6312,"noviembre":-15.6312,"diciembre":-15.6312,"Total":-15.6412},"2030":{"enero":-15.7512,"febrero":-15.6312,"marzo":-15.6312,"abril":-15.6312,"mayo":-15.6312,"junio":-15.6312,"julio":-15.6312,"agosto":-15.6312,"septiembre":-15.6312,"octubre":-15.6312,"noviembre":-15.6312,"diciembre":-15.6312,"Total":-15.6412}}},"mejor_escenario":{"ingresos":{"2026":{"enero":177284099.9012,"febrero":177284099.9012,"marzo":177284099.9012,"abril":177284099.9012,"mayo":177284099.9012,"junio":130624989.1422,"julio":130624989.1422,"agosto":130624989.1422,"septiembre":130624989.1422,"octubre":130624989.1422,"noviembre":130624989.1422,"diciembre":130624989.1422,"Total":1800795423.5011},"2027":{"enero":130624989.1422,"febrero":130624989.1422,"marzo":130624989.1422,"abril":130624989.1422,"mayo":130624989.1422,"junio":130624989.1422,"julio":130624989.1422,"agosto":130624989.1422,"septiembre":130624989.1422,"octubre":130624989.1422,"noviembre":130624989.1422,"diciembre":130624989.1422,"Total":1567499869.7059},"2028":{"enero":130624989.1422,"febrero":130624989.1422,"marzo":130624989.1422,"abril":130624989.1422,"mayo":130624989.1422,"junio":130624989.1422,"julio":130624989.1422,"agosto":130624989.1422,"septiembre":130624989.1422,"octubre":130624989.1422,"noviembre":130624989.1422,"diciembre":130624989.1422,"Total":1567499869.7059},"2029":{"enero":130624989.1422,"febrero":130624989.1422,"marzo":130624989.1422,"abril":130624989.1422,"mayo":130624989.1422,"junio":106616841.1372,"julio":106616841.1372,"agosto":106616841.1372,"septiembre":106616841.1372,"octubre":106616841.1372,"noviembre":106616841.1372,"diciembre":106616841.1372,"Total":1399442833.6712},"2030":{"enero":106616841.1372,"febrero":106616841.1372,"marzo":106616841.1372,"abril":106616841.1372,"mayo":106616841.1372,"junio":106616841.1372,"julio":106616841.1372,"agosto":0.0,"septiembre":0.0,"octubre":0.0,"noviembre":0.0,"diciembre":0.0,"Total":746317887.9604}},"costo_ventas":{"2026":{"enero":70847050.0,"febrero":70847050.0,"marzo":70847050.0,"abril":70847050.0,"mayo":59522537.7,"junio":59522537.7,"julio":59522537.7,"agosto":59522537.7,"septiembre":59522537.7,"octubre":59522537.7,"noviembre":59522537.7,"diciembre":59522537.7,"Total":759568501.6},"2027":{"enero":59522537.7,"febrero":59522537.7,"marzo":59522537.7,"abril":59522537.7,"mayo":59522537.7,"junio":59522537.7,"julio":59522537.7,"agosto":59522537.7,"septiembre":59522537.7,"octubre":59522537.7,"noviembre":59522537.7,"diciembre":59522537.7,"Total":714270452.4},"2028":{"enero":59522537.7,"febrero":59522537.7,"marzo":59522537.7,"abril":59522537.7,"mayo":59522537.7,"junio":59522537.7,"julio":59522537.7,"agosto":59522537.7,"septiembre":59522537.7,"octubre":59522537.7,"noviembre":59522537.7,"diciembre":59522537.7,"Total":714270452.4},"2029":{"enero":59522537.7,"febrero":59522537.7,"marzo":59522537.7,"abril":59522537.7,"mayo":59522537.7,"junio":46730143.0,"julio":46730143.0,"agosto":46730143.0,"septiembre":46730143.0,"octubre":46730143.0,"noviembre":46730143.0,"diciembre":46730143.0,"Total":624723689.5},"2030":{"enero":46730143.0,"febrero":46730143.0,"marzo":46730143.0,"abril":46730143.0,"mayo":46730143.0,"junio":46730143.0,"julio":46730143.0,"agosto":0.0,"septiembre":0.0,"octubre":0.0,"noviembre":0.0,"diciembre":0.0,"Total":327111001.0}},"gastos_admin":{"2026":{"enero":24907463.7583,"febrero":24907463.7583,"marzo":24907463.7583,"abril":24907463.7583,"mayo":24907463.7583,"junio":59440752.7583,"julio":24907463.7583,"agosto":24907463.7583,"septiembre":24907463.7583,"octubre":24907463.7583,"noviembre":24907463.7583,"diciembre":24907463.7583,"Total":333422854.1},"2027":{"enero":24907463.7583,"febrero":24907463.7583,"marzo":24907463.7583,"abril":24907463.7583,"mayo":24907463.7583,"junio":24907463.7583,"julio":24907463.7583,"agosto":24907463.7583,"septiembre":24907463.7583,"octubre":24907463.7583,"noviembre":24907463.7583,"diciembre":24907463.7583,"Total":298889565.1},"2028":{"enero":24907463.7583,"febrero":24907463.7583,"marzo":24907463.7583,"abril":24907463.7583,"mayo":24907463.7583,"junio":24907463.7583,"julio":24907463.7583,"agosto":24907463.7583,"septiembre":24907463.7583,"octubre":24907463.7583,"noviembre":24907463.7583,"diciembre":24907463.7583,"Total":298889565.1},"2029":{"enero":24907463.7583,"febrero":24907463.7583,"marzo":24907463.7583,"abril":24907463.7583,"mayo":24907463.7583,"junio":24907463.7583,"julio":24907463.7583,"agosto":24907463.7583,"septiembre":24907463.7583,"octubre":24907463.7583,"noviembre":24907463.7583,"diciembre":24907463.7583,"Total":298889565.1},"2030":{"enero":24907463.7583,"febrero":24907463.7583,"marzo":24907463.7583,"abril":24907463.7583,"mayo":24907463.7583,"junio":24907463.7583,"julio":24907463.7583,"agosto":24907463.7583,"septiembre":24907463.7583,"octubre":24907463.7583,"noviembre":24907463.7583,"diciembre":24907463.7583,"Total":298889565.1}},"resultado_op":{"2026":{"enero":81529586.1429,"febrero":81529586.1429,"marzo":81529586.1429,"abril":81529586.1429,"mayo":92854098.4429,"junio":11661698.6838,"julio":46194987.6838,"agosto":46194987.6838,"septiembre":46194987.6838,"octubre":46194987.6838,"noviembre":46194987.6838,"diciembre":46194987.6838,"Total":707804067.8011},"2027":{"enero":46194987.6838,"febrero":46194987.6838,"marzo":46194987.6838,"abril":46194987.6838,"mayo":46194987.6838,"junio":46194987.6838,"julio":46194987.6838,"agosto":46194987.6838,"septiembre":46194987.6838,"octubre":46194987.6838,"noviembre":46194987.6838,"diciembre":46194987.6838,"Total":554339852.2059},"2028":{"enero":46194987.6838,"febrero":46194987.6838,"marzo":46194987.6838,"abril":46194987.6838,"mayo":46194987.6838,"junio":46194987.6838,"julio":46194987.6838,"agosto":46194987.6838,"septiembre":46194987.6838,"octubre":46194987.6838,"noviembre":46194987.6838,"diciembre":46194987.6838,"Total":554339852.2059},"2029":{"enero":46194987.6838,"febrero":46194987.6838,"marzo":46194987.6838,"abril":46194987.6838,"mayo":46194987.6838,"junio":34979234.3789,"julio":34979234.3789,"agosto":34979234.3789,"septiembre":34979234.3789,"octubre":34979234.3789,"noviembre":34979234.3789,"diciembre":34979234.3789,"Total":475829579.0712},"2030":{"enero":34979234.3789,"febrero":34979234.3789,"marzo":34979234.3789,"abril":34979234.3789,"mayo":34979234.3789,"junio":34979234.3789,"julio":34979234.3789,"agosto":-24907463.7583,"septiembre":-24907463.7583,"octubre":-24907463.7583,"noviembre":-24907463.7583,"diciembre":-24907463.7583,"Total":120317321.8604}},"margen":{"2026":{"enero":0.4599,"febrero":0.4599,"marzo":0.4599,"abril":0.4599,"mayo":0.5238,"junio":0.0893,"julio":0.3536,"agosto":0.3536,"septiembre":0.3536,"octubre":0.3536,"noviembre":0.3536,"diciembre":0.3536,"Total":0.3931},"2027":{"enero":0.3536,"febrero":0.3536,"marzo":0.3536,"abril":0.3536,"mayo":0.3536,"junio":0.3536,"julio":0.3536,"agosto":0.3536,"septiembre":0.3536,"octubre":0.3536,"noviembre":0.3536,"diciembre":0.3536,"Total":0.3536},"2028":{"enero":0.3536,"febrero":0.3536,"marzo":0.3536,"abril":0.3536,"mayo":0.3536,"junio":0.3536,"julio":0.3536,"agosto":0.3536,"septiembre":0.3536,"octubre":0.3536,"noviembre":0.3536,"diciembre":0.3536,"Total":0.3536},"2029":{"enero":0.3536,"febrero":0.3536,"marzo":0.3536,"abril":0.3536,"mayo":0.3536,"junio":0.3281,"julio":0.3281,"agosto":0.3281,"septiembre":0.3281,"octubre":0.3281,"noviembre":0.3281,"diciembre":0.3281,"Total":0.34},"2030":{"enero":0.3281,"febrero":0.3281,"marzo":0.3281,"abril":0.3281,"mayo":0.3281,"junio":0.3281,"julio":0.3281,"Total":0.1612}}},"peor_escenario":{"ingresos":{"2026":{"enero":177284099.9012,"febrero":177284099.9012,"marzo":177284099.9012,"abril":177284099.9012,"mayo":177284099.9012,"junio":130624989.1422,"julio":106616841.1372,"agosto":106616841.1372,"septiembre":106616841.1372,"octubre":106616841.1372,"noviembre":106616841.1372,"diciembre":106616841.1372,"Total":1656746535.4714},"2027":{"enero":106616841.1372,"febrero":106616841.1372,"marzo":106616841.1372,"abril":106616841.1372,"mayo":106616841.1372,"junio":106616841.1372,"julio":106616841.1372,"agosto":106616841.1372,"septiembre":106616841.1372,"octubre":106616841.1372,"noviembre":106616841.1372,"diciembre":106616841.1372,"Total":1279402093.6464},"2028":{"enero":106616841.1372,"febrero":106616841.1372,"marzo":106616841.1372,"abril":106616841.1372,"mayo":106616841.1372,"junio":106616841.1372,"julio":106616841.1372,"agosto":106616841.1372,"septiembre":106616841.1372,"octubre":106616841.1372,"noviembre":106616841.1372,"diciembre":106616841.1372,"Total":1279402093.6464},"2029":{"enero":106616841.1372,"febrero":106616841.1372,"marzo":106616841.1372,"abril":106616841.1372,"mayo":106616841.1372,"junio":106616841.1372,"julio":106616841.1372,"agosto":106616841.1372,"septiembre":106616841.1372,"octubre":106616841.1372,"noviembre":106616841.1372,"diciembre":106616841.1372,"Total":1279402093.6464},"2030":{"enero":106616841.1372,"febrero":106616841.1372,"marzo":106616841.1372,"abril":106616841.1372,"mayo":106616841.1372,"junio":106616841.1372,"julio":106616841.1372,"agosto":0.0,"septiembre":0.0,"octubre":0.0,"noviembre":0.0,"diciembre":0.0,"Total":746317887.9604}},"costo_ventas":{"2026":{"enero":70847050.0,"febrero":70847050.0,"marzo":70847050.0,"abril":70847050.0,"mayo":46730143.0,"junio":46730143.0,"julio":46730143.0,"agosto":46730143.0,"septiembre":46730143.0,"octubre":46730143.0,"noviembre":46730143.0,"diciembre":46730143.0,"Total":657229344.0},"2027":{"enero":46730143.0,"febrero":46730143.0,"marzo":46730143.0,"abril":46730143.0,"mayo":46730143.0,"junio":46730143.0,"julio":46730143.0,"agosto":46730143.0,"septiembre":46730143.0,"octubre":46730143.0,"noviembre":46730143.0,"diciembre":46730143.0,"Total":560761716.0},"2028":{"enero":46730143.0,"febrero":46730143.0,"marzo":46730143.0,"abril":46730143.0,"mayo":46730143.0,"junio":46730143.0,"julio":46730143.0,"agosto":46730143.0,"septiembre":46730143.0,"octubre":46730143.0,"noviembre":46730143.0,"diciembre":59522537.7,"Total":573554110.7},"2029":{"enero":46730143.0,"febrero":46730143.0,"marzo":46730143.0,"abril":46730143.0,"mayo":46730143.0,"junio":46730143.0,"julio":46730143.0,"agosto":46730143.0,"septiembre":46730143.0,"octubre":46730143.0,"noviembre":46730143.0,"diciembre":46730143.0,"Total":560761716.0},"2030":{"enero":46730143.0,"febrero":46730143.0,"marzo":46730143.0,"abril":46730143.0,"mayo":46730143.0,"junio":46730143.0,"julio":46730143.0,"agosto":0.0,"septiembre":0.0,"octubre":0.0,"noviembre":0.0,"diciembre":0.0,"Total":327111001.0}},"gastos_admin":{"2026":{"enero":24907463.7583,"febrero":24907463.7583,"marzo":24907463.7583,"abril":24907463.7583,"mayo":24907463.7583,"junio":89807406.7583,"julio":24907463.7583,"agosto":24907463.7583,"septiembre":24907463.7583,"octubre":24907463.7583,"noviembre":24907463.7583,"diciembre":24907463.7583,"Total":363789508.1},"2027":{"enero":24907463.7583,"febrero":24907463.7583,"marzo":24907463.7583,"abril":24907463.7583,"mayo":24907463.7583,"junio":24907463.7583,"julio":24907463.7583,"agosto":24907463.7583,"septiembre":24907463.7583,"octubre":24907463.7583,"noviembre":24907463.7583,"diciembre":24907463.7583,"Total":298889565.1},"2028":{"enero":24907463.7583,"febrero":24907463.7583,"marzo":24907463.7583,"abril":24907463.7583,"mayo":24907463.7583,"junio":24907463.7583,"julio":24907463.7583,"agosto":24907463.7583,"septiembre":24907463.7583,"octubre":24907463.7583,"noviembre":24907463.7583,"diciembre":24907463.7583,"Total":298889565.1},"2029":{"enero":24907463.7583,"febrero":24907463.7583,"marzo":24907463.7583,"abril":24907463.7583,"mayo":24907463.7583,"junio":24907463.7583,"julio":24907463.7583,"agosto":24907463.7583,"septiembre":24907463.7583,"octubre":24907463.7583,"noviembre":24907463.7583,"diciembre":24907463.7583,"Total":298889565.1},"2030":{"enero":24907463.7583,"febrero":24907463.7583,"marzo":24907463.7583,"abril":24907463.7583,"mayo":24907463.7583,"junio":24907463.7583,"julio":24907463.7583,"agosto":24907463.7583,"septiembre":24907463.7583,"octubre":24907463.7583,"noviembre":24907463.7583,"diciembre":24907463.7583,"Total":298889565.1}},"resultado_op":{"2026":{"enero":81529586.1429,"febrero":81529586.1429,"marzo":81529586.1429,"abril":81529586.1429,"mayo":105646493.1429,"junio":-5912560.6162,"julio":34979234.3789,"agosto":34979234.3789,"septiembre":34979234.3789,"octubre":34979234.3789,"noviembre":34979234.3789,"diciembre":34979234.3789,"Total":635727683.3714},"2027":{"enero":34979234.3789,"febrero":34979234.3789,"marzo":34979234.3789,"abril":34979234.3789,"mayo":34979234.3789,"junio":34979234.3789,"julio":34979234.3789,"agosto":34979234.3789,"septiembre":34979234.3789,"octubre":34979234.3789,"noviembre":34979234.3789,"diciembre":34979234.3789,"Total":419750812.5464},"2028":{"enero":34979234.3789,"febrero":34979234.3789,"marzo":34979234.3789,"abril":34979234.3789,"mayo":34979234.3789,"junio":34979234.3789,"julio":34979234.3789,"agosto":34979234.3789,"septiembre":34979234.3789,"octubre":34979234.3789,"noviembre":34979234.3789,"diciembre":22186839.6789,"Total":406958417.8464},"2029":{"enero":34979234.3789,"febrero":34979234.3789,"marzo":34979234.3789,"abril":34979234.3789,"mayo":34979234.3789,"junio":34979234.3789,"julio":34979234.3789,"agosto":34979234.3789,"septiembre":34979234.3789,"octubre":34979234.3789,"noviembre":34979234.3789,"diciembre":34979234.3789,"Total":419750812.5464},"2030":{"enero":34979234.3789,"febrero":34979234.3789,"marzo":34979234.3789,"abril":34979234.3789,"mayo":34979234.3789,"junio":34979234.3789,"julio":34979234.3789,"agosto":-24907463.7583,"septiembre":-24907463.7583,"octubre":-24907463.7583,"noviembre":-24907463.7583,"diciembre":-24907463.7583,"Total":120317321.8604}},"margen":{"2026":{"enero":0.4599,"febrero":0.4599,"marzo":0.4599,"abril":0.4599,"mayo":0.5959,"junio":-0.0453,"julio":0.3281,"agosto":0.3281,"septiembre":0.3281,"octubre":0.3281,"noviembre":0.3281,"diciembre":0.3281,"Total":0.3837},"2027":{"enero":0.3281,"febrero":0.3281,"marzo":0.3281,"abril":0.3281,"mayo":0.3281,"junio":0.3281,"julio":0.3281,"agosto":0.3281,"septiembre":0.3281,"octubre":0.3281,"noviembre":0.3281,"diciembre":0.3281,"Total":0.3281},"2028":{"enero":0.3281,"febrero":0.3281,"marzo":0.3281,"abril":0.3281,"mayo":0.3281,"junio":0.3281,"julio":0.3281,"agosto":0.3281,"septiembre":0.3281,"octubre":0.3281,"noviembre":0.3281,"diciembre":0.2081,"Total":0.3181},"2029":{"enero":0.3281,"febrero":0.3281,"marzo":0.3281,"abril":0.3281,"mayo":0.3281,"junio":0.3281,"julio":0.3281,"agosto":0.3281,"septiembre":0.3281,"octubre":0.3281,"noviembre":0.3281,"diciembre":0.3281,"Total":0.3281},"2030":{"enero":0.3281,"febrero":0.3281,"marzo":0.3281,"abril":0.3281,"mayo":0.3281,"junio":0.3281,"julio":0.3281,"Total":0.1612}}}};
+
+const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const MONTHS_LABEL = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const YEARS = ['2026','2027','2028','2029','2030'];
+
+let currentViewMode = 'Total'; // 'Total' or 'monthly'
+let charts = {};
+
+// ===================== HELPERS =====================
+function fmtCLP(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  const abs = Math.abs(v);
+  let s;
+  if (abs >= 1e9) s = (v/1e9).toFixed(2) + ' MM';
+  else if (abs >= 1e6) s = (v/1e6).toFixed(1) + ' M';
+  else s = v.toLocaleString('es-CL', {maximumFractionDigits:0});
+  return s;
+}
+function fmtPct(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  return (v * 100).toFixed(1) + '%';
+}
+function fmtVar(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  return v >= 0 ? '+' + fmtCLP(v) : fmtCLP(v);
+}
+function statusBadge(ro, margin) {
+  const m = margin * 100;
+  if (ro < 0) return {cls:'badge-red', icon:'🔴', label:'Crítico'};
+  if (m < 15) return {cls:'badge-yellow', icon:'🟡', label:'Alerta'};
+  return {cls:'badge-green', icon:'🟢', label:'Sano'};
+}
+function get(scenario, metric, year, period) {
+  try { return DATA[scenario][metric][year][period] || 0; } catch(e) { return 0; }
+}
+function getYear(scenario, metric, year) {
+  if (year === 'ALL') {
+    if (metric === 'margen') {
+      // Weighted average: sum(RO) / sum(ingresos)
+      const totalRO = YEARS.reduce((s,y) => s + get(scenario,'resultado_op',y,'Total'), 0);
+      const totalIng = YEARS.reduce((s,y) => s + get(scenario,'ingresos',y,'Total'), 0);
+      return totalIng !== 0 ? totalRO / totalIng : 0;
+    }
+    return YEARS.reduce((s,y) => s + get(scenario, metric, y, 'Total'), 0);
+  }
+  return get(scenario, metric, year, 'Total');
+}
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function getPeriods(year) {
+  if (year === 'ALL') return ['Total'];
+  if (currentViewMode === 'Total') return ['Total'];
+  return MONTHS;
+}
+function getPeriodLabels(year) {
+  if (year === 'ALL') return ['Total 2026–2030'];
+  if (currentViewMode === 'Total') return ['Total Anual'];
+  return MONTHS_LABEL;
+}
+function getForPeriod(scenario, metric, year, p) {
+  if (year === 'ALL') {
+    if (metric === 'margen') {
+      const totalRO = YEARS.reduce((s,y) => s + get(scenario,'resultado_op',y,'Total'), 0);
+      const totalIng = YEARS.reduce((s,y) => s + get(scenario,'ingresos',y,'Total'), 0);
+      return totalIng !== 0 ? totalRO / totalIng : 0;
+    }
+    return YEARS.reduce((s,y) => s + get(scenario, metric, y, 'Total'), 0);
+  }
+  return get(scenario, metric, year, p);
+}
+
+// ===================== INSIGHTS =====================
+function buildInsights(containerId, year) {
+  var nc_ro = getYear('no_codelco', 'resultado_op', year);
+  var nc_mg = getYear('no_codelco', 'margen', year) * 100;
+  var me_ro = getYear('mejor_escenario', 'resultado_op', year);
+  var me_mg = getYear('mejor_escenario', 'margen', year) * 100;
+  var pe_ro = getYear('peor_escenario', 'resultado_op', year);
+  var pe_mg = getYear('peor_escenario', 'margen', year) * 100;
+  var gap = me_ro - pe_ro;
+  var nc_ing = getYear('no_codelco', 'ingresos', year);
+  var me_ing = getYear('mejor_escenario', 'ingresos', year);
+  var pe_ing = getYear('peor_escenario', 'ingresos', year);
+  var yl = year === 'ALL' ? '2026-2030' : year;
+  var ingDiff = me_ing - pe_ing;
+
+  var items = [];
+
+  items.push({dot:'dot-yellow', text:'La diferencia entre escenarios Codelco se explica principalmente por la <strong>renovacion del contrato de Apoyo Logistico y Bodega</strong>: el <strong>Mejor Escenario asume renovacion del contrato</strong>, mientras que el <strong>Peor Escenario contempla su no renovacion</strong>. Impacto en ingresos: <strong>' + fmtCLP(ingDiff) + ' CLP</strong> en ' + yl + '.'});
+
+  if (nc_ro < 0) {
+    items.push({dot:'dot-red', text:'No Codelco presenta resultado operacional negativo en ' + yl + ': <strong>' + fmtCLP(nc_ro) + ' CLP</strong> con un margen de <strong>' + nc_mg.toFixed(1) + '%</strong>. El negocio destruye valor y requiere decision estrategica urgente.'});
+  }
+
+  if (me_ro > 0 && pe_ro > 0) {
+    items.push({dot:'dot-green', text:'Codelco mantiene rentabilidad positiva en ambos escenarios para ' + yl + '. Mejor escenario (con renovacion logistica): <strong>' + fmtCLP(me_ro) + ' CLP</strong> (' + me_mg.toFixed(1) + '%) &middot; Peor escenario (sin renovacion): <strong>' + fmtCLP(pe_ro) + ' CLP</strong> (' + pe_mg.toFixed(1) + '%).'});
+  } else if (me_ro < 0 || pe_ro < 0) {
+    items.push({dot:'dot-red', text:'Alerta: En ' + yl + ', el resultado operacional de Codelco cae a terreno negativo. Mejor: <strong>' + fmtCLP(me_ro) + '</strong> &middot; Peor: <strong>' + fmtCLP(pe_ro) + '</strong>. La no renovacion del contrato logistico agrava el resultado.'});
+  }
+
+  if (gap > 0) {
+    items.push({dot:'dot-yellow', text:'La brecha entre escenarios Codelco en ' + yl + ' alcanza <strong>' + fmtCLP(gap) + ' CLP</strong> en resultado operacional. El peor escenario reduce el margen en <strong>' + Math.abs(me_mg - pe_mg).toFixed(1) + ' pp</strong>.'});
+  }
+
+  var ratio = me_ing > 0 ? (nc_ing / me_ing * 100) : 0;
+  items.push({dot:'dot-blue', text:'La separacion estrategica Codelco / No Codelco aísla el bloque rentable del deficitario. En ' + yl + ', los ingresos No Codelco representan solo el <strong>' + ratio.toFixed(1) + '%</strong> de los ingresos Codelco (mejor escenario).'});
+
+  var ylLabel = year === 'ALL' ? 'Total 2026-2030' : 'Año ' + year;
+  var html = '<div class="insights-header"><span class="insights-icon">&#128161;</span><span class="insights-title">Insights Ejecutivos</span><span class="insights-year">' + ylLabel + '</span></div>';
+  for (var i = 0; i < items.length; i++) {
+    html += '<div class="insight-item"><div class="insight-dot ' + items[i].dot + '"></div><span>' + items[i].text + '</span></div>';
+  }
+  document.getElementById(containerId).innerHTML = html;
+}
+
+// ===================== VIEW: RESUMEN EJECUTIVO =====================
+function renderResumen() {
+  const year = document.getElementById('global-year').value;
+  buildInsights('insights-resumen', year);
+
+  const scenarios = [
+    {key:'no_codelco', label:'No Codelco', color:'#dc2626', tag:'tag-nc'},
+    {key:'mejor_escenario', label:'Codelco — Mejor', color:'#059669', tag:'tag-me'},
+    {key:'peor_escenario', label:'Codelco — Peor', color:'#d97706', tag:'tag-pe'},
+  ];
+
+  const grid = document.getElementById('kpi-blocks-resumen');
+  grid.innerHTML = '';
+  scenarios.forEach(s => {
+    const ro = getYear(s.key, 'resultado_op', year);
+    const mg = getYear(s.key, 'margen', year);
+    const ing = getYear(s.key, 'ingresos', year);
+    const b = statusBadge(ro, mg);
+    grid.innerHTML += `
+      <div class="exec-block">
+        <div class="exec-block-header">
+          <span class="scenario-tag ${s.tag}">${s.label}</span>
+          <span class="kpi-badge ${b.cls}">${b.icon} ${b.label}</span>
+        </div>
+        <div class="kpi-grid" style="margin:0">
+          <div style="padding:8px 0"><div class="kpi-label">Ingresos</div><div class="kpi-value">${fmtCLP(ing)}</div></div>
+          <div style="padding:8px 0"><div class="kpi-label">Res. Operacional</div><div class="kpi-value ${ro<0?'negative':''}">${fmtCLP(ro)}</div></div>
+          <div style="padding:8px 0"><div class="kpi-label">Margen</div><div class="kpi-value ${mg<0?'negative':''}">${fmtPct(mg)}</div></div>
+        </div>
+      </div>
+    `;
+  });
+
+  // Charts
+  const labels = getPeriodLabels(year);
+  const periods = getPeriods(year);
+
+  destroyChart('ing-resumen');
+  destroyChart('ro-resumen');
+
+  charts['ing-resumen'] = new Chart(document.getElementById('chart-ing-resumen'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: scenarios.map(s => ({
+        label: s.label,
+        data: periods.map(p => getForPeriod(s.key, 'ingresos', year, p)),
+        backgroundColor: s.color + 'cc',
+        borderColor: s.color,
+        borderWidth: 1,
+        borderRadius: 4,
+      }))
+    },
+    options: chartOpts('CLP')
+  });
+
+  charts['ro-resumen'] = new Chart(document.getElementById('chart-ro-resumen'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: scenarios.map(s => ({
+        label: s.label,
+        data: periods.map(p => getForPeriod(s.key, 'resultado_op', year, p)),
+        backgroundColor: s.color + 'cc',
+        borderColor: s.color,
+        borderWidth: 1,
+        borderRadius: 4,
+      }))
+    },
+    options: chartOpts('CLP')
+  });
+
+  // Margen evolución anual
+  destroyChart('margen-evol');
+  charts['margen-evol'] = new Chart(document.getElementById('chart-margen-evolcion'), {
+    type: 'line',
+    data: {
+      labels: YEARS,
+      datasets: scenarios.map(s => ({
+        label: s.label,
+        data: YEARS.map(y => getYear(s.key, 'margen', y) * 100),
+        borderColor: s.color,
+        backgroundColor: s.color + '22',
+        fill: false,
+        tension: 0.3,
+        borderWidth: 2.5,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      }))
+    },
+    options: {
+      ...chartOpts('%'),
+      scales: { y: { ticks: { callback: v => v.toFixed(1) + '%' }, grid: { color: '#f0f0f0' } }, x: { grid: { display: false } } }
+    }
+  });
+
+  // Summary table
+  const metrics = [
+    {key:'ingresos', label:'Total Ingresos por Venta', cls:''},
+    {key:'costo_ventas', label:'Total Costo de Ventas', cls:''},
+    {key:'gastos_admin', label:'Total Gastos de Administración', cls:''},
+    {key:'resultado_op', label:'Resultado Operacional', cls:'row-total'},
+    {key:'margen', label:'Margen Operacional %', cls:'row-margin', isPct:true},
+  ];
+  const tbl = document.getElementById('table-resumen');
+  tbl.innerHTML = `<thead><tr>
+    <th>Partida</th>
+    <th>No Codelco</th>
+    <th>Mejor Escenario</th>
+    <th>Peor Escenario</th>
+  </tr></thead><tbody>
+  ${metrics.map(m => {
+    const vals = ['no_codelco','mejor_escenario','peor_escenario'].map(s => getYear(s, m.key, year));
+    return `<tr class="${m.cls}">
+      <td>${m.label}</td>
+      ${vals.map(v => {
+        const neg = v < 0;
+        const disp = m.isPct ? fmtPct(v) : fmtCLP(v);
+        return `<td class="${neg?'negative':v>0&&m.key==='resultado_op'?'positive':''}">${disp}</td>`;
+      }).join('')}
+    </tr>`;
+  }).join('')}
+  </tbody>`;
+}
+
+// ===================== VIEW: NO CODELCO =====================
+function renderNoCodelco() {
+  const year = document.getElementById('global-year').value;
+  buildInsights('insights-nc', year);
+
+  const kpiDefs = [
+    {key:'ingresos', label:'Ingresos'},
+    {key:'costo_ventas', label:'Costo de Ventas'},
+    {key:'gastos_admin', label:'Gastos Admin.'},
+    {key:'gastos_ventas', label:'Gastos Ventas'},
+    {key:'resultado_op', label:'Resultado Operacional'},
+    {key:'margen', label:'Margen %', isPct:true},
+  ];
+  const kpiGrid = document.getElementById('kpi-nc');
+  kpiGrid.innerHTML = '';
+  kpiDefs.forEach(k => {
+    const v = getYear('no_codelco', k.key, year);
+    const neg = v < 0;
+    const disp = k.isPct ? fmtPct(v) : fmtCLP(v);
+    const accent = k.key === 'resultado_op' ? (neg ? 'var(--red)' : 'var(--green)') : 'var(--nocodelco)';
+    kpiGrid.innerHTML += `<div class="kpi-card" style="--card-accent:${accent}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value ${neg?'negative':''}">${disp}</div>
+    </div>`;
+  });
+
+  const labels = getPeriodLabels(year);
+  const periods = getPeriods(year);
+
+  destroyChart('nc-ing-ro');
+  charts['nc-ing-ro'] = new Chart(document.getElementById('chart-nc-ing-ro'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Ingresos', data: periods.map(p => getForPeriod('no_codelco','ingresos',year,p)), backgroundColor: '#3b82f644', borderColor: '#3b82f6', borderWidth: 1.5, borderRadius: 4, yAxisID:'y' },
+        { label: 'Costo de Ventas', data: periods.map(p => getForPeriod('no_codelco','costo_ventas',year,p)), backgroundColor: '#f9731644', borderColor: '#f97316', borderWidth: 1.5, borderRadius: 4, yAxisID:'y' },
+        { type:'line', label: 'Resultado Operacional', data: periods.map(p => getForPeriod('no_codelco','resultado_op',year,p)), borderColor: '#dc2626', fill: false, tension: 0.3, borderWidth: 2.5, pointRadius: 4, yAxisID:'y' },
+      ]
+    },
+    options: chartOpts('CLP')
+  });
+
+  // Waterfall
+  const wfData = buildWaterfall(year);
+  destroyChart('nc-waterfall');
+  charts['nc-waterfall'] = new Chart(document.getElementById('chart-nc-waterfall'), {
+    type: 'bar',
+    data: {
+      labels: wfData.labels,
+      datasets: [{
+        label: 'Puente',
+        data: wfData.values,
+        backgroundColor: wfData.colors,
+        borderWidth: 0,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      ...chartOpts('CLP'),
+      plugins: { ...chartOpts('CLP').plugins, tooltip: { callbacks: { label: ctx => fmtCLP(wfData.raw[ctx.dataIndex]) + ' CLP' } } }
+    }
+  });
+
+  // Margen line
+  destroyChart('nc-margen');
+  charts['nc-margen'] = new Chart(document.getElementById('chart-nc-margen'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Margen %',
+        data: periods.map(p => getForPeriod('no_codelco','margen',year,p) * 100),
+        borderColor: '#dc2626',
+        backgroundColor: '#dc262622',
+        fill: true,
+        tension: 0.3,
+        borderWidth: 2.5,
+        pointRadius: 4,
+      }]
+    },
+    options: { ...chartOpts('%'), scales: { y: { ticks: { callback: v => v.toFixed(0) + '%' }, grid: { color: '#f0f0f0' } }, x: { grid: { display: false } } } }
+  });
+
+  // Table
+  renderEERRTable('table-nc', 'no_codelco', year, true);
+}
+
+function buildWaterfall(year) {
+  const ing = getYear('no_codelco','ingresos', year);
+  const cv = Math.abs(getYear('no_codelco','costo_ventas', year));
+  const ga = Math.abs(getYear('no_codelco','gastos_admin', year));
+  const gv = Math.abs(getYear('no_codelco','gastos_ventas', year));
+  const ro = getYear('no_codelco','resultado_op', year);
+  return {
+    labels: ['Ingresos', '- Costo Ventas', '- G. Admin.', '- G. Ventas', 'Res. Operacional'],
+    values: [ing, cv, ga, gv, Math.abs(ro)],
+    raw: [ing, -cv, -ga, -gv, ro],
+    colors: ['#3b82f6','#f97316','#f59e0b','#ef4444', ro >= 0 ? '#059669' : '#dc2626'],
+  };
+}
+
+function renderEERRTable(tableId, scenario, year, hasGV) {
+  const periods = currentViewMode === 'Total' ? ['Total'] : MONTHS;
+  const periodLabels = currentViewMode === 'Total' ? ['Total Anual'] : MONTHS_LABEL;
+  const metrics = [
+    {key:'ingresos', label:'Total Ingresos por Venta', cls:'row-total'},
+    {key:'costo_ventas', label:'Total Costo de Ventas', cls:''},
+    {key:'gastos_admin', label:'Total Gastos de Administración', cls:''},
+  ];
+  if (hasGV) metrics.push({key:'gastos_ventas', label:'Total Gastos de Ventas', cls:''});
+  metrics.push({key:'resultado_op', label:'Resultado Operacional', cls:'row-total'});
+  metrics.push({key:'margen', label:'Margen Operacional %', cls:'row-margin', isPct:true});
+
+  const tbl = document.getElementById(tableId);
+  tbl.innerHTML = `<thead><tr><th>Partida</th>${periodLabels.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
+  ${metrics.map(m => {
+    return `<tr class="${m.cls}"><td>${m.label}</td>${periods.map(p => {
+      const v = getForPeriod(scenario, m.key, year, p);
+      const disp = m.isPct ? fmtPct(v) : fmtCLP(v);
+      return `<td class="${v<0?'negative':m.key==='resultado_op'&&v>0?'positive':''}">${disp}</td>`;
+    }).join('')}</tr>`;
+  }).join('')}</tbody>`;
+}
+
+// ===================== VIEW: CODELCO ESCENARIOS =====================
+function renderCodelco() {
+  const year = document.getElementById('global-year').value;
+  buildInsights('insights-cod', year);
+
+  const kpiDefs = [
+    {key:'ingresos', label:'Ingresos — Mejor'},
+    {key:'ingresos', label:'Ingresos — Peor', scen:'peor_escenario'},
+    {key:'resultado_op', label:'Res. Op. — Mejor'},
+    {key:'resultado_op', label:'Res. Op. — Peor', scen:'peor_escenario'},
+    {key:'margen', label:'Margen — Mejor', isPct:true},
+    {key:'margen', label:'Margen — Peor', isPct:true, scen:'peor_escenario'},
+  ];
+
+  const kpiGrid = document.getElementById('kpi-cod');
+  kpiGrid.innerHTML = '';
+  kpiDefs.forEach(k => {
+    const scenario = k.scen || 'mejor_escenario';
+    const v = getYear(scenario, k.key, year);
+    const neg = v < 0;
+    const disp = k.isPct ? fmtPct(v) : fmtCLP(v);
+    const accent = neg ? 'var(--red)' : (scenario === 'mejor_escenario' ? 'var(--better)' : 'var(--worse)');
+    kpiGrid.innerHTML += `<div class="kpi-card" style="--card-accent:${accent}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value ${neg?'negative':''}">${disp}</div>
+    </div>`;
+  });
+
+  const labels = getPeriodLabels(year);
+  const periods = getPeriods(year);
+
+  destroyChart('cod-ing');
+  charts['cod-ing'] = new Chart(document.getElementById('chart-cod-ing'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {label:'Mejor Escenario', data: periods.map(p=>getForPeriod('mejor_escenario','ingresos',year,p)), backgroundColor:'#059669aa', borderColor:'#059669', borderWidth:1.5, borderRadius:4},
+        {label:'Peor Escenario', data: periods.map(p=>getForPeriod('peor_escenario','ingresos',year,p)), backgroundColor:'#d97706aa', borderColor:'#d97706', borderWidth:1.5, borderRadius:4},
+      ]
+    },
+    options: chartOpts('CLP')
+  });
+
+  destroyChart('cod-ro');
+  charts['cod-ro'] = new Chart(document.getElementById('chart-cod-ro'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {label:'Mejor Escenario', data: periods.map(p=>getForPeriod('mejor_escenario','resultado_op',year,p)), borderColor:'#059669', fill:false, tension:0.3, borderWidth:2.5, pointRadius:4},
+        {label:'Peor Escenario', data: periods.map(p=>getForPeriod('peor_escenario','resultado_op',year,p)), borderColor:'#d97706', fill:false, tension:0.3, borderWidth:2.5, pointRadius:4, borderDash:[6,3]},
+      ]
+    },
+    options: chartOpts('CLP')
+  });
+
+  destroyChart('cod-margen');
+  charts['cod-margen'] = new Chart(document.getElementById('chart-cod-margen'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {label:'Mejor %', data: periods.map(p=>getForPeriod('mejor_escenario','margen',year,p)*100), borderColor:'#059669', fill:false, tension:0.3, borderWidth:2.5, pointRadius:4},
+        {label:'Peor %', data: periods.map(p=>getForPeriod('peor_escenario','margen',year,p)*100), borderColor:'#d97706', fill:false, tension:0.3, borderWidth:2.5, pointRadius:4, borderDash:[6,3]},
+      ]
+    },
+    options: { ...chartOpts('%'), scales: { y: { ticks: { callback: v => v.toFixed(1)+'%' }, grid:{color:'#f0f0f0'} }, x: { grid:{display:false} } } }
+  });
+
+  // Variation table
+  const varMetrics = [
+    {key:'ingresos', label:'Ingresos'},
+    {key:'costo_ventas', label:'Costo de Ventas'},
+    {key:'gastos_admin', label:'Gastos Admin.'},
+    {key:'resultado_op', label:'Resultado Operacional'},
+    {key:'margen', label:'Margen %', isPct:true},
+  ];
+  const tbl = document.getElementById('table-cod-var');
+  tbl.innerHTML = `<thead><tr>
+    <th>Partida</th>
+    <th>Mejor Escenario</th>
+    <th>Peor Escenario</th>
+    <th>Variación Abs.</th>
+    <th>Variación %</th>
+  </tr></thead><tbody>
+  ${varMetrics.map(m => {
+    const me = getYear('mejor_escenario', m.key, year);
+    const pe = getYear('peor_escenario', m.key, year);
+    const diff = pe - me;
+    const diffPct = me !== 0 ? (diff/Math.abs(me)*100) : 0;
+    const disp = (v) => m.isPct ? fmtPct(v) : fmtCLP(v);
+    return `<tr>
+      <td>${m.label}</td>
+      <td class="${me<0?'negative':''}">${disp(me)}</td>
+      <td class="${pe<0?'negative':''}">${disp(pe)}</td>
+      <td class="${diff<0?'var-negative':'var-positive'}">${m.isPct ? fmtPct(diff) : fmtVar(diff)}</td>
+      <td class="${diffPct<0?'var-negative':'var-positive'}">${diffPct.toFixed(1)}%</td>
+    </tr>`;
+  }).join('')}</tbody>`;
+}
+
+// ===================== VIEW: DETALLE =====================
+function renderDetalle() {
+  const scenario = document.getElementById('det-scenario').value;
+  const year = document.getElementById('det-year').value;
+  const view = document.getElementById('det-view').value;
+  const hasGV = scenario === 'no_codelco';
+
+  const periods = view === 'Total' ? ['Total'] : MONTHS;
+  const periodLabels = view === 'Total' ? ['Total Anual'] : MONTHS_LABEL;
+
+  const metrics = [
+    {key:'ingresos', label:'Total Ingresos por Venta', cls:'row-total'},
+    {key:'costo_ventas', label:'Total Costo de Ventas'},
+    {key:'gastos_admin', label:'Total Gastos de Administración'},
+  ];
+  if (hasGV) metrics.push({key:'gastos_ventas', label:'Total Gastos de Ventas'});
+  metrics.push({key:'resultado_op', label:'Resultado Operacional', cls:'row-total'});
+  metrics.push({key:'margen', label:'Margen Operacional %', cls:'row-margin', isPct:true});
+
+  const tbl = document.getElementById('table-detalle');
+  tbl.innerHTML = `<thead><tr><th>Partida</th>${periodLabels.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
+  ${metrics.map(m => {
+    return `<tr class="${m.cls||''}"><td>${m.label}</td>${periods.map(p => {
+      const v = getForPeriod(scenario, m.key, year, p);
+      const disp = m.isPct ? fmtPct(v) : fmtCLP(v);
+      return `<td class="${v<0?'negative':m.key==='resultado_op'&&v>0?'positive':''}">${disp}</td>`;
+    }).join('')}</tr>`;
+  }).join('')}</tbody>`;
+}
+
+// ===================== CHART OPTIONS =====================
+function chartOpts(unit) {
+  return {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+      legend: { labels: { font: { family: 'DM Sans', size: 12 }, boxWidth: 12 } },
+      tooltip: {
+        callbacks: {
+          label: ctx => {
+            const v = ctx.parsed.y;
+            if (unit === '%') return ctx.dataset.label + ': ' + v.toFixed(1) + '%';
+            return ctx.dataset.label + ': ' + fmtCLP(v) + ' CLP';
+          }
+        }
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { family: 'DM Mono', size: 11 } } },
+      y: {
+        grid: { color: '#f0f0f0' },
+        ticks: {
+          font: { family: 'DM Mono', size: 11 },
+          callback: v => {
+            if (unit === '%') return v.toFixed(0)+'%';
+            if (Math.abs(v) >= 1e9) return (v/1e9).toFixed(1)+'MM';
+            if (Math.abs(v) >= 1e6) return (v/1e6).toFixed(0)+'M';
+            return v.toLocaleString('es-CL',{maximumFractionDigits:0});
+          }
+        }
+      }
+    }
+  };
+}
+
+// ===================== NAVIGATION =====================
+let currentView = 'resumen';
+const viewTitles = {
+  resumen: 'Resumen Ejecutivo',
+  nocodelco: 'No Codelco — Análisis de Déficit',
+  codelco: 'Codelco — Comparativa de Escenarios',
+  total5: 'Total 5 Años — Acumulado 2026–2030',
+  detalle: 'Detalle EERR — Análisis Granular'
+};
+
+function switchView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  document.getElementById('topbar-title').textContent = viewTitles[id];
+  currentView = id;
+  renderCurrentView();
+}
+
+function setView(mode) {
+  currentViewMode = mode;
+  document.getElementById('btn-total').classList.toggle('active', mode === 'Total');
+  document.getElementById('btn-monthly').classList.toggle('active', mode === 'monthly');
+  renderCurrentView();
+}
+
+function updateAll() { renderCurrentView(); }
+
+function renderTotal5() {
+  buildInsights('insights-total5', 'ALL');
+  var scenarios = [
+    {key:'no_codelco', label:'No Codelco', color:'#dc2626', tag:'tag-nc'},
+    {key:'mejor_escenario', label:'Codelco — Mejor', color:'#059669', tag:'tag-me'},
+    {key:'peor_escenario', label:'Codelco — Peor', color:'#d97706', tag:'tag-pe'},
+  ];
+
+  var kpiGrid = document.getElementById('kpi-total5');
+  kpiGrid.innerHTML = '';
+  scenarios.forEach(function(s) {
+    var ro = getYear(s.key,'resultado_op','ALL');
+    var mg = getYear(s.key,'margen','ALL');
+    var ing = getYear(s.key,'ingresos','ALL');
+    var b = statusBadge(ro, mg);
+    var div = document.createElement('div');
+    div.className = 'kpi-card';
+    div.style.setProperty('--card-accent', s.color);
+    div.innerHTML = '<div class="kpi-label" style="display:flex;justify-content:space-between"><span>' + s.label + '</span><span class="kpi-badge ' + b.cls + '" style="font-size:10px">' + b.icon + ' ' + b.label + '</span></div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px">'
+      + '<div><div class="kpi-label">Ingresos</div><div class="kpi-value" style="font-size:16px">' + fmtCLP(ing) + '</div></div>'
+      + '<div><div class="kpi-label">Res. Op.</div><div class="kpi-value ' + (ro<0?'negative':'') + '" style="font-size:16px">' + fmtCLP(ro) + '</div></div>'
+      + '<div><div class="kpi-label">Margen</div><div class="kpi-value ' + (mg<0?'negative':'') + '" style="font-size:16px">' + fmtPct(mg) + '</div></div>'
+      + '</div>';
+    kpiGrid.appendChild(div);
+  });
+
+  destroyChart('total5-ro');
+  charts['total5-ro'] = new Chart(document.getElementById('chart-total5-ro'), {
+    type: 'bar',
+    data: {
+      labels: YEARS,
+      datasets: scenarios.map(function(s) { return {
+        label: s.label,
+        data: YEARS.map(function(y) { return getYear(s.key,'resultado_op',y); }),
+        backgroundColor: s.color + 'bb',
+        borderColor: s.color,
+        borderWidth: 1.5,
+        borderRadius: 4,
+      }; })
+    },
+    options: chartOpts('CLP')
+  });
+
+  destroyChart('total5-ing');
+  charts['total5-ing'] = new Chart(document.getElementById('chart-total5-ing'), {
+    type: 'bar',
+    data: {
+      labels: YEARS,
+      datasets: scenarios.map(function(s) { return {
+        label: s.label,
+        data: YEARS.map(function(y) { return getYear(s.key,'ingresos',y); }),
+        backgroundColor: s.color + 'bb',
+        borderColor: s.color,
+        borderWidth: 1.5,
+        borderRadius: 4,
+      }; })
+    },
+    options: chartOpts('CLP')
+  });
+
+  destroyChart('total5-mg');
+  charts['total5-mg'] = new Chart(document.getElementById('chart-total5-mg'), {
+    type: 'line',
+    data: {
+      labels: YEARS,
+      datasets: scenarios.map(function(s) { return {
+        label: s.label,
+        data: YEARS.map(function(y) { return getYear(s.key,'margen',y)*100; }),
+        borderColor: s.color,
+        fill: false,
+        tension: 0.3,
+        borderWidth: 2.5,
+        pointRadius: 4,
+      }; })
+    },
+    options: { responsive:true, maintainAspectRatio:true, plugins:{legend:{labels:{font:{family:'DM Sans',size:12},boxWidth:12}}}, scales:{ y:{ticks:{callback:function(v){return v.toFixed(1)+'%';}},grid:{color:'#f0f0f0'}}, x:{grid:{display:false}} } }
+  });
+
+  // 5-year summary table
+  var metrics = [
+    {key:'ingresos', label:'Total Ingresos por Venta', cls:''},
+    {key:'costo_ventas', label:'Total Costo de Ventas', cls:''},
+    {key:'gastos_admin', label:'Total Gastos de Administracion', cls:''},
+    {key:'resultado_op', label:'Resultado Operacional', cls:'row-total'},
+    {key:'margen', label:'Margen Operacional %', cls:'row-margin', isPct:true},
+  ];
+  var tbl = document.getElementById('table-total5');
+  var hdr = '<thead><tr><th>Partida</th>';
+  YEARS.forEach(function(y) { hdr += '<th>' + y + '</th>'; });
+  hdr += '<th>Total 5 Anos</th></tr></thead>';
+
+  var body = '<tbody>';
+  metrics.forEach(function(m) {
+    // Mejor row
+    var mVals = YEARS.map(function(y) { return getYear('mejor_escenario', m.key, y); });
+    var mTotal = m.isPct ? getYear('mejor_escenario', m.key, 'ALL') : mVals.reduce(function(a,b){return a+b;},0);
+    body += '<tr class="' + (m.cls||'') + '"><td>' + m.label + ' (Mejor)</td>';
+    mVals.forEach(function(v) {
+      body += '<td class="' + (v<0?'negative':(m.key==='resultado_op'&&v>0?'positive':'')) + '">' + (m.isPct?fmtPct(v):fmtCLP(v)) + '</td>';
+    });
+    body += '<td class="' + (mTotal<0?'negative':(m.key==='resultado_op'&&mTotal>0?'positive':'')) + '"><strong>' + (m.isPct?fmtPct(mTotal):fmtCLP(mTotal)) + '</strong></td></tr>';
+
+    // Peor row
+    var pVals = YEARS.map(function(y) { return getYear('peor_escenario', m.key, y); });
+    var pTotal = m.isPct ? getYear('peor_escenario', m.key, 'ALL') : pVals.reduce(function(a,b){return a+b;},0);
+    body += '<tr class="' + (m.cls||'') + '" style="background:#fff8f0"><td>' + m.label + ' (Peor)</td>';
+    pVals.forEach(function(v) {
+      body += '<td class="' + (v<0?'negative':(m.key==='resultado_op'&&v>0?'positive':'')) + '">' + (m.isPct?fmtPct(v):fmtCLP(v)) + '</td>';
+    });
+    body += '<td class="' + (pTotal<0?'negative':(m.key==='resultado_op'&&pTotal>0?'positive':'')) + '"><strong>' + (m.isPct?fmtPct(pTotal):fmtCLP(pTotal)) + '</strong></td></tr>';
+  });
+  body += '</tbody>';
+  tbl.innerHTML = hdr + body;
+}
+
+function renderCurrentView() {
+  if (currentView === 'resumen') renderResumen();
+  else if (currentView === 'nocodelco') renderNoCodelco();
+  else if (currentView === 'codelco') renderCodelco();
+  else if (currentView === 'total5') renderTotal5();
+  else if (currentView === 'detalle') renderDetalle();
+}
+
+// ===================== INIT =====================
+document.addEventListener('DOMContentLoaded', () => {
+  renderResumen();
+});
+</script>
+</body>
+</html>
